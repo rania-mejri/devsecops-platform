@@ -44,15 +44,16 @@ pipeline {
             }
         }
 
-        stage('Trivy - code, dépendances, secrets') {
+        stage('Trivy - image') {
             steps {
-                // Analyse le dépôt : CVE des dépendances, secrets oubliés, Dockerfile mal configuré
                 sh '''
-                    trivy fs --cache-dir $TRIVY_CACHE \
-                        --scanners vuln,secret,misconfig \
-                        --skip-dirs infra --skip-dirs app/.venv \
-                        --format table --output reports/trivy-fs.txt \
-                        $TRIVY_FLAGS .
+                    set +e
+                    trivy image --cache-dir $TRIVY_CACHE \
+                        --format table --output reports/trivy-image.txt \
+                        $TRIVY_FLAGS $IMAGE_NAME:$IMAGE_TAG
+                    rc=$?
+                    cat reports/trivy-image.txt
+                    exit $rc
                 '''
             }
         }
