@@ -7,7 +7,7 @@ services:
     container_name: jenkins
     user: root                      # labo local uniquement : permet d'utiliser le socket Docker
     ports:
-      - "8080:8080"
+      - "8090:8080"
       - "50000:50000"
     volumes:
       - jenkins_home:/var/jenkins_home
