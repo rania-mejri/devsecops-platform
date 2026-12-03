@@ -44,15 +44,18 @@ pipeline {
             }
         }
 
-        stage('Trivy - image') {
+        stage('Trivy - code, dépendances, secrets') {
             steps {
+                // Analyse le dépôt : CVE des dépendances, secrets oubliés, Dockerfile mal configuré
                 sh '''
                     set +e
-                    trivy image --cache-dir $TRIVY_CACHE \
-                        --format table --output reports/trivy-image.txt \
-                        $TRIVY_FLAGS $IMAGE_NAME:$IMAGE_TAG
+                    trivy fs --cache-dir $TRIVY_CACHE \
+                        --scanners vuln,secret,misconfig \
+                        --skip-dirs infra --skip-dirs app/.venv \
+                        --format table --output reports/trivy-fs.txt \
+                        $TRIVY_FLAGS .
                     rc=$?
-                    cat reports/trivy-image.txt
+                    cat reports/trivy-fs.txt
                     exit $rc
                 '''
             }
@@ -81,7 +84,7 @@ pipeline {
         stage('Build image Docker') {
             steps {
                 dir('app') {
-                    sh 'docker build -t $IMAGE_NAME:$IMAGE_TAG -t $IMAGE_NAME:latest .'
+                    sh 'docker build --pull -t $IMAGE_NAME:$IMAGE_TAG -t $IMAGE_NAME:latest .'
                 }
             }
         }
@@ -90,9 +93,13 @@ pipeline {
             steps {
                 // Analyse l'image finale : paquets de l'OS + librairies Python
                 sh '''
+                    set +e
                     trivy image --cache-dir $TRIVY_CACHE \
                         --format table --output reports/trivy-image.txt \
                         $TRIVY_FLAGS $IMAGE_NAME:$IMAGE_TAG
+                    rc=$?
+                    cat reports/trivy-image.txt
+                    exit $rc
                 '''
             }
         }
