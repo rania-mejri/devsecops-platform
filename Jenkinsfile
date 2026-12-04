@@ -84,7 +84,7 @@ pipeline {
         stage('Build image Docker') {
             steps {
                 dir('app') {
-                    sh 'docker build --pull -t $IMAGE_NAME:$IMAGE_TAG -t $IMAGE_NAME:latest .'
+                    sh 'docker build --pull --no-cache -t $IMAGE_NAME:$IMAGE_TAG -t $IMAGE_NAME:latest .'
                 }
             }
         }
